@@ -46,6 +46,27 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 /** 只有已取消的订单能归档，和服务端保持一致 */
+function passportText(passport: VisaOrderDTO["passports"][number], email: string) {
+  const rows: [string, string][] = [
+    ["中文姓名", passport.name_cn ?? ""],
+    ["名拼写", passport.first_name],
+    ["姓拼写", passport.last_name],
+    ["手机号", passport.phone],
+    ["性别", passport.gender],
+    ["出生日期", passport.birth_date],
+    ["国籍", passport.nationality],
+    ["出生地", passport.birth_place],
+    ["护照号", passport.passport_number],
+    ["签发日期", passport.issue_date],
+    ["有效期至", passport.expiry_date],
+  ]
+
+  return [
+    ...rows.filter(([, value]) => String(value ?? "").trim()).map(([label, value]) => `${label}\n${value}`),
+    `邮箱 ${email}`,
+  ].join("\n")
+}
+
 function canArchive(order: VisaOrderDTO) {
   return !order.archived && order.status === "cancelled"
 }
@@ -268,6 +289,16 @@ export function VisaOrdersPage() {
       return
     }
     toast.error(res.message || "保存失败")
+  }
+
+  async function copyPassport(passport: VisaOrderDTO["passports"][number]) {
+    if (!selected) return
+    try {
+      await navigator.clipboard.writeText(passportText(passport, selected.customer_email))
+      toast.success("已复制")
+    } catch {
+      toast.error("复制不了，手动选一下")
+    }
   }
 
   async function toggleForm(index: number, checked: boolean) {
@@ -670,6 +701,16 @@ export function VisaOrdersPage() {
                             <p className="text-sm">—</p>
                           )}
                         </div>
+                      </div>
+                      <div className="flex justify-end">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7"
+                          onClick={() => void copyPassport(passport)}
+                        >
+                          复制
+                        </Button>
                       </div>
                     </div>
                     )
