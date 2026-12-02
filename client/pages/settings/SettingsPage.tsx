@@ -26,9 +26,10 @@ import { visaApi } from "@/client/api/instance"
 import { getAuth } from "@/client/methods/auth"
 import type { VisaBackup } from "@/shared/modules/visa/visa.interface"
 import {
-  notifyOf,
-  type VisaNotify,
+  VISA_TRIGGER_EVENTS,
   type VisaSettings,
+  type VisaTrigger,
+  type VisaTriggerEvent,
 } from "@/shared/modules/visa/visa.settings"
 
 export function SettingsPage() {
@@ -39,21 +40,21 @@ export function SettingsPage() {
   const [pending, setPending] = useState<VisaBackup | null>(null)
   const [importing, setImporting] = useState(false)
   const [settings, setSettings] = useState<VisaSettings | null>(null)
-  const [notify, setNotify] = useState<VisaNotify | null>(null)
+  const [triggers, setTriggers] = useState<VisaTrigger[]>([])
 
   useEffect(() => {
     void (async () => {
       const res = await visaApi.settings({})
       if (!res.success || !res.data?.settings) return
       setSettings(res.data.settings)
-      setNotify(notifyOf(res.data.settings))
+      setTriggers(res.data.settings.triggers ?? [])
     })()
   }, [])
 
-  async function saveNotify() {
-    if (!settings || !notify) return
+  async function saveTriggers() {
+    if (!settings) return
     const res = await visaApi.saveSettings({
-      settings: { ...settings, notify },
+      settings: { ...settings, triggers },
       auth: getAuth(),
     })
     if (!res.success || !res.data?.settings) {
@@ -61,15 +62,8 @@ export function SettingsPage() {
       return
     }
     setSettings(res.data.settings)
-    setNotify(notifyOf(res.data.settings))
+    setTriggers(res.data.settings.triggers ?? [])
     toast.success("已保存")
-  }
-
-  async function testNotify() {
-    await saveNotify()
-    const res = await visaApi.notifyTest({ auth: getAuth() })
-    if (res.success) toast.success("已发出去")
-    else toast.error(res.message || "发送失败")
   }
 
   function onSave(e: React.FormEvent) {
@@ -208,62 +202,82 @@ export function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>通知</CardTitle>
-          <CardDescription>新订单直接推给机器人，缺任何一项都不发。</CardDescription>
+          <CardTitle>触发器</CardTitle>
+          <CardDescription>
+            新建订单、完成订单时按地址回调一次，URL 里的 {"{name}"} {"{pnum}"} {"{targer}"}{" "}
+            {"{time}"} {"{file}"} 会被换成订单信息。
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
-          {notify && (
-            <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="notify-url">机器人地址</Label>
-                  <Input
-                    id="notify-url"
-                    value={notify.qq_url}
-                    onChange={(event) => setNotify({ ...notify, qq_url: event.target.value })}
-                    placeholder="http://8.133.217.12:8989"
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="notify-target">会话 ID</Label>
-                  <Input
-                    id="notify-target"
-                    value={notify.qq_target}
-                    onChange={(event) => setNotify({ ...notify, qq_target: event.target.value })}
-                    placeholder="单聊 userid 或群聊 chatid"
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="notify-type">会话类型</Label>
-                  <select
-                    id="notify-type"
-                    value={notify.qq_type ?? ""}
-                    onChange={(event) => setNotify({ ...notify, qq_type: event.target.value })}
-                    className="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
-                  >
-                    <option value="">自动</option>
-                    <option value="single">单聊</option>
-                    <option value="group">群聊</option>
-                  </select>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="notify-token">访问令牌</Label>
-                  <Input
-                    id="notify-token"
-                    value={notify.qq_token}
-                    onChange={(event) => setNotify({ ...notify, qq_token: event.target.value })}
-                    placeholder="没有就留空"
-                  />
-                </div>
+          {triggers.map((item, index) => (
+            <div key={index} className="grid gap-2 rounded-md border p-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor={`trigger-${index}`}>回调地址</Label>
+                <Input
+                  id={`trigger-${index}`}
+                  value={item.url}
+                  onChange={(event) =>
+                    setTriggers((current) =>
+                      current.map((row, i) =>
+                        i === index ? { ...row, url: event.target.value } : row,
+                      ),
+                    )
+                  }
+                  placeholder="https://example.com/hook?name={name}&pnum={pnum}"
+                />
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => void saveNotify()}>保存</Button>
-                <Button variant="outline" onClick={() => void testNotify()}>
-                  发条测试消息
+              <div className="flex flex-wrap items-center gap-4">
+                {VISA_TRIGGER_EVENTS.map((event: VisaTriggerEvent) => (
+                  <label key={event} className="flex items-center gap-1.5 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={item.events.includes(event)}
+                      onChange={(change) =>
+                        setTriggers((current) =>
+                          current.map((row, i) =>
+                            i === index
+                              ? {
+                                  ...row,
+                                  events: change.target.checked
+                                    ? [...row.events, event]
+                                    : row.events.filter((value) => value !== event),
+                                }
+                              : row,
+                          ),
+                        )
+                      }
+                      className="size-3.5"
+                    />
+                    {event === "created" ? "新建订单" : "完成订单"}
+                  </label>
+                ))}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setTriggers((current) => current.filter((_, i) => i !== index))
+                  }
+                >
+                  删除
                 </Button>
               </div>
-            </>
-          )}
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() =>
+                setTriggers((current) => [...current, { url: "", events: ["created"] }])
+              }
+            >
+              添加触发器
+            </Button>
+            <Button onClick={() => void saveTriggers()}>保存</Button>
+          </div>
+          <p className="text-muted-foreground text-xs">
+            参数：{"{name}"} 下单人姓名、{"{pnum}"} 下单人数、{"{targer}"} 递签目标（北京冰岛签）、
+            {"{time}"} 约到的时间、{"{file}"} 文件链接。发不出去不影响订单。
+          </p>
         </CardContent>
       </Card>
 

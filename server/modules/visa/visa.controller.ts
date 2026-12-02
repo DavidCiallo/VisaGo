@@ -71,12 +71,6 @@ async function letterDates(request: VisaLetterDatesInput) {
 }
 
 
-async function notifyTest(request: VisaOrdersInput) {
-    requireLogin(request);
-
-    return await VisaService.notifyTest();
-}
-
 async function passportPhotos(request: VisaPassportPhotoInput) {
     requireLogin(request);
 
@@ -399,7 +393,6 @@ export const visaMount = {
         saveSettings,
         fx,
         letterDates,
-        notifyTest,
         passportPhotos,
         create,
         orders,

@@ -771,11 +771,6 @@ export function VisaOrdersPage() {
                       退回预约中
                     </Button>
                   )}
-                  {["locked", "booking", "queued", "brushing", "revising"].includes(selected.status) && (
-                    <Button size="sm" variant="outline" onClick={() => setStatus("done")}>
-                      标记已完成
-                    </Button>
-                  )}
                   {selected.status !== "new" && selected.status !== "cancelled" && selected.status !== "revising" && (
                     <Button
                       size="sm"

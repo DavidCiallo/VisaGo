@@ -137,7 +137,7 @@ form_filled[], revision_note
 
 | 接口 | 权限 | 说明 |
 | --- | --- | --- |
-| `/api/visa/settings` | 公开 | 读配置：材料组排期、通知、每个出发地 × 目的地的价格和签证中心日期 |
+| `/api/visa/settings` | 公开 | 读配置：材料组排期、触发器、每个出发地 × 目的地的价格和签证中心日期 |
 | `/api/visa/save-settings` | 管理员 | 整份替换配置，`{ settings }` |
 
 配置里每个签证中心有 `dates`（正常）和 `cautionDates`（拥挤），都是 `YYYY-MM-DD` 列表。
@@ -166,16 +166,15 @@ form_filled[], revision_note
 | `/api/visa/ocr-passport` | 公开 | 只识别不落库，`{ image }` → `{ passport }` |
 | `/api/visa/passport-photos` | 管理员 | 某订单的护照照片，`{ id }` → `{ photos: [{ index, url }] }` |
 | `/api/visa/letter-dates` | 管理员 | 从预约信 PDF 认出日期，`{ id }` → `{ dates }` |
-| `/api/visa/order-attach` | 管理员 | 挂预约信 PDF，`{ id, name, data }`；上传后订单变已完成 |
+| `/api/visa/order-attach` | 管理员 | 挂预约信 PDF，`{ id, name, data }`；认得出单号就把文件名换成单号。文件和预约位置都齐了订单才会变已完成 |
 | `/api/visa/calendar-scan` | 管理员 | 档期截图 OCR，`{ image }` → `{ words }` |
 | `/api/visa/vfs-scan` | 管理员 | 粘 VFS 排期 JSON，`{ text }` → `{ vfs: { country_code, city, months, dates, cautionDates } }`；重复日期 2-4 次算拥挤，5 次以上算正常 |
 
-## 汇率与通知
+## 汇率
 
 | 接口 | 权限 | 说明 |
 | --- | --- | --- |
 | `/api/visa/fx` | 公开 | 1 英镑 = 多少人民币，`{ fx: { rate, date, source } | null }` |
-| `/api/visa/notify-test` | 管理员 | 按当前配置发一条测试消息到机器人 |
 
 ## 备份
 

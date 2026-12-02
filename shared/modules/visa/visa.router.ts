@@ -53,7 +53,6 @@ import {
     VisaFxResponse,
     VisaPassportPhotoInput,
     VisaPassportPhotoResponse,
-    VisaNotifyTestResponse,
     VisaLetterDatesInput,
     VisaLetterDatesResponse,
 } from "./visa.interface";
@@ -75,11 +74,6 @@ export const visaRoutes = {
         path: "/letter-dates",
         request: {} as VisaLetterDatesInput,
         response: {} as VisaLetterDatesResponse,
-    },
-    notifyTest: {
-        path: "/notify-test",
-        request: {} as VisaOrdersInput,
-        response: {} as VisaNotifyTestResponse,
     },
     passportPhotos: {
         path: "/passport-photos",

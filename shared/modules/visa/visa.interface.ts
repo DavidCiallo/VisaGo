@@ -275,12 +275,6 @@ export interface VisaLetterDatesResponse {
 }
 
 
-export interface VisaNotifyTestResponse {
-    success: boolean;
-    data?: { ok: boolean };
-    message?: string;
-}
-
 export interface VisaPassportPhotoInput {
     id: string;
     auth?: string;

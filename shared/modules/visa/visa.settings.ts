@@ -63,29 +63,34 @@ export interface VisaOrigin {
 export interface VisaSettings {
     /** 材料组的积压时长，决定最早能约到哪天 */
     materials: VisaMaterials;
-    /** QQ 通知，地址和会话都填了才算开启 */
-    notify?: VisaNotify;
+    /** 触发器：新建订单、完成订单时回调配置的地址 */
+    triggers?: VisaTrigger[];
     origins: VisaOrigin[];
 }
 
-export interface VisaNotify {
-    /** 机器人网关地址，例如 http://8.133.217.12:8989 */
-    qq_url: string;
-    /** 访问令牌，可留空 */
-    qq_token: string;
-    /** 默认会话 ID：单聊 userid 或群聊 chatid */
-    qq_target: string;
-    /** 会话类型 single / group，留空由机器人按记下的推断 */
-    qq_type?: string;
+export type VisaTriggerEvent = "created" | "done";
+
+export interface VisaTrigger {
+    /** 回调地址，参数写 {name} {pnum} {targer} {time} {file} */
+    url: string;
+    events: VisaTriggerEvent[];
 }
 
-export function notifyOf(settings: VisaSettings | null | undefined): VisaNotify {
-    return {
-        qq_url: String(settings?.notify?.qq_url ?? "").trim(),
-        qq_token: String(settings?.notify?.qq_token ?? "").trim(),
-        qq_target: String(settings?.notify?.qq_target ?? "").trim(),
-        qq_type: String(settings?.notify?.qq_type ?? "").trim(),
-    };
+export const VISA_TRIGGER_EVENTS: VisaTriggerEvent[] = ["created", "done"];
+
+export function triggersOf(
+    settings: VisaSettings | null | undefined,
+): VisaTrigger[] {
+    const list = Array.isArray(settings?.triggers) ? settings?.triggers ?? [] : [];
+    return list
+        .map((item) => ({
+            url: String(item?.url ?? "").trim(),
+            events: (Array.isArray(item?.events) ? item.events : [])
+                .map((event: unknown) => String(event))
+                .filter((event) => VISA_TRIGGER_EVENTS.includes(event as VisaTriggerEvent))
+                .map((event) => event as VisaTriggerEvent),
+        }))
+        .filter((item) => item.url && item.events.length);
 }
 
 export interface VisaMaterials {
@@ -198,7 +203,7 @@ function buildCenters(origin: VisaOriginCode, country: string, names: string[]):
 export function buildDefaultSettings(): VisaSettings {
     return {
         materials: DEFAULT_MATERIALS,
-        notify: { qq_url: "", qq_token: "", qq_target: "", qq_type: "" },
+        triggers: [],
         origins: (["CN", "UK"] as VisaOriginCode[]).map((code) => ({
             code,
             label: VISA_ORIGIN_LABELS[code],
@@ -350,7 +355,7 @@ export function normalizeSettings(input: any): VisaSettings {
                 ? Math.max(0, Math.floor(rawWorkdays))
                 : derived,
         },
-        notify: notifyOf(input),
+        triggers: triggersOf(input),
         origins,
     };
 }

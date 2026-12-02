@@ -16,9 +16,11 @@ import {
     findOrigin,
     materialsPlan,
     normalizeSettings,
+    triggersOf,
     type VisaMaterials,
     type VisaOrigin,
     type VisaSettings,
+    type VisaTriggerEvent,
     VISA_ORIGIN_LABELS,
     type VisaOriginCode,
 } from "../../../shared/modules/visa/visa.settings";
@@ -32,7 +34,6 @@ import {
 } from "../../../shared/modules/visa/visa.interface";
 import { ocrConfigured, recognizePassport, recognizeWords } from "./visa.ocr";
 import { gbpToCny } from "./visa.fx";
-import { notifyConfigured, sendQQ } from "./visa.notify";
 import { extractPdfText, findDateTimes, findReference } from "./visa.pdf";
 
 interface VisaSettingsRow {
@@ -83,6 +84,9 @@ interface VisaPassportPhotoEntity {
 
 const visaPassportPhotoRepository: Repository<VisaPassportPhotoEntity> =
     Repository.instance("VisaPassportPhoto");
+
+/** 触发器里的 {file} 要拼成完整链接，地址由 PUBLIC_URL 提供。 */
+const PUBLIC_URL = (process.env.PUBLIC_URL ?? "").replace(/\/+$/, "");
 
 const UPLOAD_DIR = process.env.DATA_DIR
     ? path.join(path.resolve(process.env.DATA_DIR), "uploads")
@@ -146,7 +150,7 @@ export class VisaService {
         const row = await visaSettingsRepository.findOne({});
         const fields = {
             materials: settings.materials,
-            notify: settings.notify ?? { qq_url: "", qq_token: "", qq_target: "" },
+            triggers: triggersOf(settings),
             origins: settings.origins,
         };
         if (row) {
@@ -332,7 +336,22 @@ export class VisaService {
             { id: row.id },
             { position: String(position ?? "").trim().slice(0, 300), update_time: Date.now() },
         );
-        return await this.getById(id);
+        return await this.maybeComplete(row.id);
+    }
+
+    /** 文件和约到的时间都齐了才算完成，两边一凑齐就自动转已完成。 */
+    static async maybeComplete(id: string) {
+        const row = await this.getById(id);
+        const ready = Boolean((row.files ?? []).length && row.position?.trim());
+        if (!ready || row.status === "done" || row.status === "cancelled") return row;
+
+        await visaOrderRepository.update(
+            { id: row.id },
+            { status: "done", update_time: Date.now() },
+        );
+        const order = await this.getById(id);
+        this.fireTriggers("done", order);
+        return order;
     }
 
     static async setNote(id: string, note: string) {
@@ -402,7 +421,7 @@ export class VisaService {
         return await this.getById(id);
     }
 
-    /** 后台传预约信：文件挂到订单上，状态同时走到已完成；认得出单号就把文件名换成单号。 */
+    /** 后台传预约信：文件挂到订单上，认得出单号就把文件名换成单号。 */
     static async attachFile(id: string, name: string, data: string) {
         const row = await this.getById(id);
         const upload = writeUpload(data);
@@ -418,11 +437,10 @@ export class VisaService {
             { id: row.id },
             {
                 files: [...(row.files ?? []), file],
-                status: "done",
                 update_time: Date.now(),
             },
         );
-        return await this.getById(id);
+        return await this.maybeComplete(row.id);
     }
 
     /** 预约信上印着 ISL78667774645 这种单号，读不出文字（扫描件）就当没有。 */
@@ -707,7 +725,7 @@ export class VisaService {
             total: quote.toPay,
             status: "new",
         }).then((order) => {
-            void this.notifyNewOrder(order).catch(() => {});
+            this.fireTriggers("created", order);
             return order;
         });
 
@@ -722,19 +740,28 @@ export class VisaService {
         }
     }
 
-    /** 新订单推一条 QQ，发不出去不影响下单。 */
-    static async notifyNewOrder(order: VisaOrderEntity) {
-        const settings = await this.getSettings();
-        if (!notifyConfigured(settings)) return;
-
-        const currency = currencyOf(order.origin_code).symbol;
-        const origin = VISA_ORIGIN_LABELS[order.origin_code as VisaOriginCode] ?? order.origin_code;
+    /** 事件触发：URL 里的 {name} {pnum} {targer} {time} {file} 换成订单信息，发不出去不影响业务。 */
+    static fireTriggers(event: VisaTriggerEvent, order: VisaOrderEntity) {
         const country = findCountry(order.country_code);
-        const who = [order.customer_name, order.customer_phone].filter(Boolean).join(" ");
-        await sendQQ(
-            settings,
-            `【VisaGo】新订单 ${order.id.toUpperCase()}：${country?.name ?? order.country_code} ${country?.visa ?? ""}，${origin}出发，${order.travelers} 人，${currency}${order.total}，${who}`,
-        );
+        const values: Record<string, string> = {
+            name: order.customer_name,
+            pnum: String(order.travelers),
+            targer: `${order.appointment_city}${country?.name ?? ""}签`,
+            time: order.position ?? "",
+            file: order.files?.length ? `${PUBLIC_URL}/api/visa/file?id=${order.files[0].id}` : "",
+        };
+
+        void (async () => {
+            const settings = await this.getSettings();
+            for (const trigger of triggersOf(settings)) {
+                if (!trigger.events.includes(event)) continue;
+                const url = trigger.url.replace(
+                    /\{(name|pnum|targer|time|file)\}/g,
+                    (_match, key: string) => encodeURIComponent(values[key]),
+                );
+                fetch(url, { method: "GET" }).catch(() => {});
+            }
+        })();
     }
 
     static async getInvite(token: string) {
@@ -795,7 +822,7 @@ export class VisaService {
     }
 
     static async setStatus(id: string, status: string) {
-        if (!["new", "locked", "booking", "queued", "brushing", "revising", "done", "cancelled"].includes(status)) {
+        if (!["new", "locked", "booking", "queued", "brushing", "revising", "cancelled"].includes(status)) {
             throw new Error("未知的订单状态");
         }
         const order = await visaOrderRepository.findOne({ id });
@@ -845,16 +872,6 @@ export class VisaService {
         return [...dates].sort();
     }
 
-
-    /** 后台点一下，看配置到底通不通。 */
-    static async notifyTest() {
-        const settings = await this.getSettings();
-        if (!notifyConfigured(settings)) throw new Error("先填通知地址和会话 ID");
-
-        const res = await sendQQ(settings, `【VisaGo】测试消息，收到说明通知已通。${new Date().toLocaleString("zh-CN")}`);
-        if (!res.ok) throw new Error(res.error || "发送失败");
-        return { ok: true };
-    }
 
     /** 客户上传的护照照片留一份，后台要核对原件。 */
     static async savePassportPhoto(token: string, index: number, image: string) {
