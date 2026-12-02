@@ -63,7 +63,7 @@ function passportText(passport: VisaOrderDTO["passports"][number], email: string
 
   return [
     ...rows.filter(([, value]) => String(value ?? "").trim()).map(([label, value]) => `${label}\n${value}`),
-    `邮箱 ${email}`,
+    `邮箱\n${email}`,
   ].join("\n")
 }
 
@@ -666,6 +666,14 @@ export function VisaOrdersPage() {
                             表单已填
                           </label>
                         </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7"
+                          onClick={() => void copyPassport(passport)}
+                        >
+                          复制
+                        </Button>
                       </div>
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {Boolean(passport.name_cn?.trim()) ? (
@@ -701,16 +709,6 @@ export function VisaOrdersPage() {
                             <p className="text-sm">—</p>
                           )}
                         </div>
-                      </div>
-                      <div className="flex justify-end">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7"
-                          onClick={() => void copyPassport(passport)}
-                        >
-                          复制
-                        </Button>
                       </div>
                     </div>
                     )
