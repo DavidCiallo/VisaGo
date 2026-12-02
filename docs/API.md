@@ -176,6 +176,20 @@ form_filled[], revision_note
 | --- | --- | --- |
 | `/api/visa/fx` | 公开 | 1 英镑 = 多少人民币，`{ fx: { rate, date, source } | null }` |
 
+## 触发器
+
+配置里存 `triggers: [{ url, events: ["created" | "done"] }]`，新建订单、完成订单时按地址用 GET 回调一次，URL 里的占位符会换成订单信息：
+
+| 占位符 | 内容 |
+| --- | --- |
+| `{name}` | 下单人姓名 |
+| `{pnum}` | 下单人数 |
+| `{target}` | 递签目标，如 `北京冰岛签` |
+| `{time}` | 预约到的位置 |
+| `{file}` | 预约信文件路径，如 `/api/visa/file?id=xxx.pdf`，不含域名 |
+
+回调失败只记在服务端日志里，不影响下单和改状态。订单只有「预约信」和「预约到的位置」都有值时才自动变 `done`，`order-set-status` 不接受 `done`。
+
 ## 备份
 
 | 接口 | 权限 | 说明 |

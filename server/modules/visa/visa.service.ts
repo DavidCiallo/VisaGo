@@ -85,9 +85,6 @@ interface VisaPassportPhotoEntity {
 const visaPassportPhotoRepository: Repository<VisaPassportPhotoEntity> =
     Repository.instance("VisaPassportPhoto");
 
-/** 触发器里的 {file} 要拼成完整链接，地址由 PUBLIC_URL 提供。 */
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? "").replace(/\/+$/, "");
-
 const UPLOAD_DIR = process.env.DATA_DIR
     ? path.join(path.resolve(process.env.DATA_DIR), "uploads")
     : path.join(
@@ -740,15 +737,16 @@ export class VisaService {
         }
     }
 
-    /** 事件触发：URL 里的 {name} {pnum} {targer} {time} {file} 换成订单信息，发不出去不影响业务。 */
+    /** 事件触发：URL 里的 {name} {pnum} {target} {time} {file} 换成订单信息，发不出去不影响业务。 */
     static fireTriggers(event: VisaTriggerEvent, order: VisaOrderEntity) {
         const country = findCountry(order.country_code);
         const values: Record<string, string> = {
             name: order.customer_name,
             pnum: String(order.travelers),
-            targer: `${order.appointment_city}${country?.name ?? ""}签`,
+            target: `${order.appointment_city}${country?.name ?? ""}签`,
             time: order.position ?? "",
-            file: order.files?.length ? `${PUBLIC_URL}/api/visa/file?id=${order.files[0].id}` : "",
+            // 只给路径，域名由回调地址里自己带
+            file: order.files?.length ? `/api/visa/file?id=${order.files[0].id}` : "",
         };
 
         void (async () => {
@@ -756,7 +754,7 @@ export class VisaService {
             for (const trigger of triggersOf(settings)) {
                 if (!trigger.events.includes(event)) continue;
                 const url = trigger.url.replace(
-                    /\{(name|pnum|targer|time|file)\}/g,
+                    /\{(name|pnum|target|time|file)\}/g,
                     (_match, key: string) => encodeURIComponent(values[key]),
                 );
                 fetch(url, { method: "GET" }).catch(() => {});

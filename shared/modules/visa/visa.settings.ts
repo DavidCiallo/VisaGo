@@ -71,7 +71,7 @@ export interface VisaSettings {
 export type VisaTriggerEvent = "created" | "done";
 
 export interface VisaTrigger {
-    /** 回调地址，参数写 {name} {pnum} {targer} {time} {file} */
+    /** 回调地址，参数写 {name} {pnum} {target} {time} {file} */
     url: string;
     events: VisaTriggerEvent[];
 }

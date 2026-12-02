@@ -204,7 +204,7 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle>触发器</CardTitle>
           <CardDescription>
-            新建订单、完成订单时按地址回调一次，URL 里的 {"{name}"} {"{pnum}"} {"{targer}"}{" "}
+            新建订单、完成订单时按地址回调一次，URL 里的 {"{name}"} {"{pnum}"} {"{target}"}{" "}
             {"{time}"} {"{file}"} 会被换成订单信息。
           </CardDescription>
         </CardHeader>
@@ -275,8 +275,8 @@ export function SettingsPage() {
             <Button onClick={() => void saveTriggers()}>保存</Button>
           </div>
           <p className="text-muted-foreground text-xs">
-            参数：{"{name}"} 下单人姓名、{"{pnum}"} 下单人数、{"{targer}"} 递签目标（北京冰岛签）、
-            {"{time}"} 约到的时间、{"{file}"} 文件链接。发不出去不影响订单。
+            参数：{"{name}"} 下单人姓名、{"{pnum}"} 下单人数、{"{target}"} 递签目标（北京冰岛签）、
+            {"{time}"} 约到的时间、{"{file}"} 文件路径（域名自己拼在前面）。发不出去不影响订单。
           </p>
         </CardContent>
       </Card>
