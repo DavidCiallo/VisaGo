@@ -27,6 +27,7 @@ import {
     VisaOrderFileRemoveInput,
     VisaOrderPositionInput,
     VisaOrderNoteInput,
+    VisaOrderCenterInput,
     VisaOrderFormInput,
     VisaOrderRevisionInput,
     VisaOrderDatesInput,
@@ -204,6 +205,13 @@ async function orderNote(request: VisaOrderNoteInput) {
         String(request?.id ?? ""),
         String(request?.appointment_note ?? ""),
     );
+
+    return { order: await toDTO(row) };
+}
+
+async function orderCenter(request: VisaOrderCenterInput) {
+    requireLogin(request);
+    const row = await VisaService.setCenter(String(request?.id ?? ""), String(request?.city ?? ""));
 
     return { order: await toDTO(row) };
 }
@@ -409,6 +417,7 @@ export const visaMount = {
         orderPosition,
         orderDates,
         orderNote,
+        orderCenter,
         orderForm,
         orderRevision,
         orderAttach,

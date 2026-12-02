@@ -11,6 +11,7 @@ import {
 import { findCountry, MAX_TRAVELERS, quoteVisa } from "../../../shared/modules/visa/visa.catalog";
 import {
     buildDefaultSettings,
+    centersFor,
     currencyOf,
     findDestination,
     findOrigin,
@@ -356,6 +357,24 @@ export class VisaService {
         await visaOrderRepository.update(
             { id: row.id },
             { appointment_note: String(note ?? "").trim().slice(0, 300), update_time: Date.now() },
+        );
+        return await this.getById(id);
+    }
+
+    /** 后台换签证中心，只准换这个目的地下配置过的中心。 */
+    static async setCenter(id: string, city: string) {
+        const row = await this.getById(id);
+        const name = String(city ?? "").trim();
+        if (!name) throw new Error("请选择签证中心");
+        const settings = await this.getSettings();
+        const centers = centersFor(settings, row.origin_code, row.country_code);
+        if (!centers.some((center) => center.name === name)) {
+            throw new Error(`「${name}」不在这个目的地的签证中心里`);
+        }
+        if (row.appointment_city === name) return row;
+        await visaOrderRepository.update(
+            { id: row.id },
+            { appointment_city: name, update_time: Date.now() },
         );
         return await this.getById(id);
     }

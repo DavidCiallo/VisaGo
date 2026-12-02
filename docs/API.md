@@ -107,6 +107,7 @@ form_filled[], revision_note
 | `/api/visa/order-position` | 管理员 | 预约到的位置，`{ id, position }` |
 | `/api/visa/order-note` | 管理员 | 给客户的备注，`{ id, appointment_note }`（≤300 字） |
 | `/api/visa/order-dates` | 管理员 | 递签日期，`{ id, appointment_dates: [...] }`，至少一个、早于出行日期 |
+| `/api/visa/order-center` | 管理员 | 换签证中心，`{ id, city }`，须是该目的地下配置过的中心 |
 | `/api/visa/order-form` | 管理员 | 勾「表单已填」，`{ id, form_filled: [0, 2] }`（出行人下标） |
 | `/api/visa/order-revision` | 管理员 | 设成待修改，`{ id, revision_note }`，必填 |
 | `/api/visa/add-traveler` | 客户 | 加一位出行人，`{ token, auth }`，上限 5 人 |

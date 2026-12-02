@@ -19,6 +19,7 @@ import {
     VisaOrderFileRemoveInput,
     VisaOrderPositionInput,
     VisaOrderNoteInput,
+    VisaOrderCenterInput,
     VisaOrderFormInput,
     VisaOrderRevisionInput,
     VisaOrderDatesInput,
@@ -248,6 +249,11 @@ export const visaRoutes = {
     orderFileRemove: {
         path: "/order-file-remove",
         request: {} as VisaOrderFileRemoveInput,
+        response: {} as VisaOrderResponse,
+    },
+    orderCenter: {
+        path: "/order-center",
+        request: {} as VisaOrderCenterInput,
         response: {} as VisaOrderResponse,
     },
     file: {

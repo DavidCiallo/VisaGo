@@ -27,6 +27,7 @@ import { getAuth } from "@/client/methods/auth"
 import { toast } from "@/client/methods/notify"
 import { VISA_COUNTRIES, VISA_SLOT_SUPPORT_LABELS } from "@/shared/modules/visa/visa.catalog"
 import {
+  centersFor,
   currencyOf,
   VISA_ORIGIN_LABELS,
   type VisaOriginCode,
@@ -73,6 +74,16 @@ function canArchive(order: VisaOrderDTO) {
 
 const PAGE_SIZE = 10
 
+function centerOptions(order: VisaOrderDTO, settings: VisaSettings | null): string[] {
+  const names = settings
+    ? centersFor(settings, order.origin_code, order.country_code).map((center) => center.name)
+    : []
+  if (order.appointment_city && !names.includes(order.appointment_city)) {
+    names.unshift(order.appointment_city)
+  }
+  return names
+}
+
 function pad(value: number) {
   return String(value).padStart(2, "0")
 }
@@ -116,6 +127,7 @@ export function VisaOrdersPage() {
   const [positionDraft, setPositionDraft] = useState("")
   const [noteDraft, setNoteDraft] = useState("")
   const [datesDraft, setDatesDraft] = useState("")
+  const [centerDraft, setCenterDraft] = useState("")
   const [attaching, setAttaching] = useState(false)
   const [archived, setArchived] = useState<VisaOrderDTO[]>([])
   const [archiveOpen, setArchiveOpen] = useState(false)
@@ -195,6 +207,7 @@ export function VisaOrdersPage() {
     setPositionDraft(order.position)
     setNoteDraft(order.appointment_note)
     setDatesDraft(order.appointment_dates.join("、"))
+    setCenterDraft(order.appointment_city)
     setCandidates([])
     setPhotos([])
     void loadPhotos(order.id)
@@ -246,6 +259,26 @@ export function VisaOrdersPage() {
     if (res.success && res.data?.order) {
       applyOrder(res.data.order)
       toast.success("已保存")
+      return
+    }
+    toast.error(res.message || "保存失败")
+  }
+
+  async function saveCenter() {
+    if (!selected) return
+    const city = centerDraft.trim()
+    if (!city) {
+      toast.error("请选择签证中心")
+      return
+    }
+    const res = await visaApi.orderCenter({
+      id: selected.id,
+      city,
+      auth: getAuth(),
+    })
+    if (res.success && res.data?.order) {
+      applyOrder(res.data.order)
+      toast.success("签证中心已更新")
       return
     }
     toast.error(res.message || "保存失败")
@@ -719,7 +752,29 @@ export function VisaOrdersPage() {
               <div>
                 <p className="text-muted-foreground mb-2 text-xs font-semibold">递签</p>
                 <div className="grid gap-3">
-                  <Field label="签证中心" value={selected.appointment_city} />
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground text-xs shrink-0">签证中心</span>
+                    <select
+                      value={centerDraft}
+                      onChange={(event) => setCenterDraft(event.target.value)}
+                      className="h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                    >
+                      {centerOptions(selected, settings).map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      disabled={centerDraft === selected.appointment_city}
+                      onClick={() => void saveCenter()}
+                    >
+                      保存
+                    </Button>
+                  </div>
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground text-xs">候选日期</span>
                     <Input

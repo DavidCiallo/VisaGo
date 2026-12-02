@@ -456,6 +456,12 @@ export interface VisaOrderNoteInput {
     auth?: string;
 }
 
+export interface VisaOrderCenterInput {
+    id: string;
+    city: string;
+    auth?: string;
+}
+
 export interface VisaOrderFileRemoveInput {
     id: string;
     file_id: string;
