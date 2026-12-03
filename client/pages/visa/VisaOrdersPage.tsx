@@ -896,6 +896,13 @@ export function VisaOrdersPage() {
                 </div>
               </div>
 
+              {selected.status === "revising" && (
+                <div className="rounded-md border border-[#e7b48a] bg-[#fbe3cd]/60 p-3">
+                  <span className="text-muted-foreground text-xs">修改目标</span>
+                  <p className="mt-1 whitespace-pre-wrap text-sm">{selected.revision_note}</p>
+                </div>
+              )}
+
               {selected.status !== "new" && (
                 <div className="space-y-3 border-t pt-3">
                   <div className="grid gap-1.5">
