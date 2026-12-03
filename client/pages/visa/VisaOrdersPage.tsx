@@ -788,7 +788,7 @@ export function VisaOrdersPage() {
                     </Button>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground text-xs">备注</span>
+                    <span className="text-muted-foreground text-xs">订单备注</span>
                     <Input
                       value={noteDraft}
                       onChange={(event) => setNoteDraft(event.target.value)}
