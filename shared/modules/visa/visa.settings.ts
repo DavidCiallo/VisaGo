@@ -46,7 +46,7 @@ export interface VisaCenter {
 }
 
 export interface VisaDestination {
-    /** 该目的地在这个出发国的签证费（每人） */
+    /** 该目的地在这个出发国的 VFS 服务费（每人） */
     price: number;
     /** 暂时下架：客户侧仍然显示，但不可选 */
     offline: boolean;
@@ -304,7 +304,7 @@ export function normalizeSettings(input: any): VisaSettings {
 
             const price = Number(source.price);
             if (!Number.isFinite(price) || price < 0) {
-                throw new Error(`${VISA_ORIGIN_LABELS[code]} · ${country.name} 的签证费不合法`);
+                throw new Error(`${VISA_ORIGIN_LABELS[code]} · ${country.name} 的 VFS 服务费不合法`);
             }
 
             const merged = new Map<string, { dates: Set<string>; caution: Set<string> }>();

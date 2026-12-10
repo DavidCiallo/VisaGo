@@ -804,7 +804,7 @@ export function VisaOrdersPage() {
 
               <div className="grid gap-1.5 rounded-md border p-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">签证费（代官方收取）</span>
+                  <span className="text-muted-foreground">VFS 服务费</span>
                   <span>
                     {currencyOf(selected.origin_code).symbol}
                     {selected.visa_fee}

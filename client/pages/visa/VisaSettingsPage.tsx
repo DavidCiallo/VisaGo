@@ -437,7 +437,7 @@ export function VisaSettingsPage() {
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">签证配置</h2>
           <p className="text-muted-foreground text-sm">
-            按出发国 × 目的地维护签证费、可选签证中心，以及每个中心开放的可预约日期。
+            按出发国 × 目的地维护 VFS 服务费、可选签证中心，以及每个中心开放的可预约日期。
           </p>
         </div>
         <span className="text-muted-foreground pt-1 text-xs">

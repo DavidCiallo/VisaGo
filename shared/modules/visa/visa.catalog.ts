@@ -42,7 +42,7 @@ export const VISA_EXTRAS: VisaExtra[] = [
     },
 ];
 
-/** 系统不收服务费；签证费按官方标准代收。 */
+/** 平台不收服务费；签证中心按标准收 VFS 服务费，这里只是代收。 */
 export const SERVICE_FEE = 0;
 export const MAX_TRAVELERS = 4;
 
@@ -76,9 +76,9 @@ export interface VisaQuote {
     perTraveler: number;
     serviceFee: number;
     extrasFee: number;
-    /** 签证费，官方标准，代收 */
+    /** VFS 服务费，按签证中心标准代收 */
     visaFee: number;
-    /** 本单需要支付的金额，含代收的签证费 */
+    /** 本单需要支付的金额，含代收的 VFS 服务费 */
     toPay: number;
 }
 

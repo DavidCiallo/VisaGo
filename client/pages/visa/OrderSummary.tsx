@@ -78,7 +78,7 @@ export function OrderSummary({
             <>
               <p className="text-sm font-bold text-ink">{country.name}</p>
               <p className="mt-0.5 text-xs text-ink-soft">
-                {origin?.label}出发 · 签证费 {symbol}
+                {origin?.label}出发 · VFS 服务费 {symbol}
                 {visaPrice}/人
               </p>
             </>
@@ -89,12 +89,12 @@ export function OrderSummary({
             <p className="text-sm font-medium text-ink">{travelers} 人</p>
           </div>
           <p className="mt-2 text-xs font-medium text-brand-deep">
-            服务费全免，签证费按官方标准代收。
+            服务费全免，VFS 服务费按标准代收。
           </p>
 
           <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-ink-soft">签证费 · 代官方收取{perTraveler}</dt>
+              <dt className="text-ink-soft">VFS 服务费{perTraveler}</dt>
               <dd className="font-medium text-ink">
                 {symbol}
                 {quote.visaFee}
