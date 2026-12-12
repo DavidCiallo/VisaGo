@@ -89,7 +89,7 @@ export function OrderSummary({
             <p className="text-sm font-medium text-ink">{travelers} 人</p>
           </div>
           <p className="mt-2 text-xs font-medium text-brand-deep">
-            服务费全免，VFS 服务费按标准代收。
+            VFS 服务费按标准代收。
           </p>
 
           <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">

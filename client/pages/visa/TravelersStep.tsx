@@ -119,7 +119,7 @@ export function TravelersStep({
       </div>
 
       <p className="mt-4 text-xs font-medium text-brand-deep">
-        服务费全免，VFS 服务费按标准代收。
+        VFS 服务费按标准代收。
       </p>
       <p className="mt-3 text-xs text-ink-soft/80">4 人以上请联系人工客服。</p>
     </StepCard>
