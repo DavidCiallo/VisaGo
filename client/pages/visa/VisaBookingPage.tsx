@@ -794,6 +794,15 @@ export function VisaBookingPage() {
                 dates={dates}
                 note={note}
                 plan={plan}
+                rush={
+                  destination?.rush
+                    ? {
+                        price: destination.rush,
+                        label: `${origin?.label ?? ""}${country?.name ?? ""}签`,
+                        symbol: currencyOf(originCode).symbol,
+                      }
+                    : null
+                }
                 onChange={patchAppointment}
               />
             )}

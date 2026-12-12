@@ -48,6 +48,8 @@ export interface VisaCenter {
 export interface VisaDestination {
     /** 该目的地在这个出发国的 VFS 服务费（每人） */
     price: number;
+    /** 加急服务费（每人），0 表示这个签证没有加急服务 */
+    rush: number;
     /** 暂时下架：客户侧仍然显示，但不可选 */
     offline: boolean;
     /** 这个出发国 + 这个目的地组合下可选的签证中心 */
@@ -212,6 +214,7 @@ export function buildDefaultSettings(): VisaSettings {
                     country.code,
                     {
                         price: (code === "CN" ? CN_PRICES : UK_PRICES)[country.code] ?? 0,
+                        rush: 0,
                         offline: false,
                         centers: buildCenters(
                             code,
@@ -307,6 +310,7 @@ export function normalizeSettings(input: any): VisaSettings {
                 throw new Error(`${VISA_ORIGIN_LABELS[code]} · ${country.name} 的 VFS 服务费不合法`);
             }
 
+            const rush = Number(source.rush);
             const merged = new Map<string, { dates: Set<string>; caution: Set<string> }>();
             for (const raw of Array.isArray(source.centers) ? source.centers : []) {
                 const name = String(raw?.name ?? "").trim();
@@ -325,6 +329,7 @@ export function normalizeSettings(input: any): VisaSettings {
 
             destinations[country.code] = {
                 price: Math.round(price * 100) / 100,
+                rush: Number.isFinite(rush) && rush > 0 ? Math.round(rush * 100) / 100 : 0,
                 offline: Boolean(source.offline),
                 centers: [...merged].map(([name, entry]) => ({
                     name,

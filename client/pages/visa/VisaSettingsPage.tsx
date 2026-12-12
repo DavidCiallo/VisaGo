@@ -545,7 +545,7 @@ export function VisaSettingsPage() {
                     {activeDestination.centers.length} 个中心
                   </span>
                 </CardTitle>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -576,6 +576,24 @@ export function VisaSettingsPage() {
                       updateDestination(activeCountry, (item) => ({
                         ...item,
                         price: Math.max(0, Number(event.target.value) || 0),
+                      }))
+                    }
+                  />
+                  <span className="text-muted-foreground text-xs">/ 人</span>
+                  <span className="text-muted-foreground ml-2 text-xs">加急</span>
+                  <span className="text-muted-foreground text-xs">
+                    {currencyOf(originCode).symbol}
+                  </span>
+                  <Input
+                    type="number"
+                    min={0}
+                    className="h-8 w-20"
+                    value={activeDestination.rush}
+                    onFocus={(event) => event.target.select()}
+                    onChange={(event) =>
+                      updateDestination(activeCountry, (item) => ({
+                        ...item,
+                        rush: Math.max(0, Number(event.target.value) || 0),
                       }))
                     }
                   />

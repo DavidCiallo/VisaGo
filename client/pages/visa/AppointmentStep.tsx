@@ -1,6 +1,13 @@
+import { useState } from "react"
 import { CalendarDays } from "lucide-react"
 
 import { cn } from "@/client/lib/utils"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/client/components/ui/dialog"
 import {
   materialDayState,
   type MaterialsPlan,
@@ -21,6 +28,7 @@ export function AppointmentStep({
   dates,
   note,
   plan,
+  rush,
   onChange,
 }: {
   visaCenter: string
@@ -29,13 +37,21 @@ export function AppointmentStep({
   dates: string[]
   note: string
   plan: MaterialsPlan
+  rush: { price: number; label: string; symbol: string } | null
   onChange: (patch: { city?: string; dates?: string[]; note?: string }) => void
 }) {
+  const [noticeOpen, setNoticeOpen] = useState(true)
+  const [rushOpen, setRushOpen] = useState(false)
   const center = centers.find((item) => item.name === city)
   const available = center?.dates ?? []
   const caution = center?.cautionDates ?? []
   const today = isoDate(new Date())
   const selected = [...dates].sort()
+
+  function closeNotice() {
+    setNoticeOpen(false)
+    if (rush) setRushOpen(true)
+  }
 
   function manualState(iso: string): DayState {
     if (available.includes(iso)) return "available"
@@ -156,6 +172,65 @@ export function AppointmentStep({
           className="mt-1.5 w-full resize-none rounded-xl border border-line bg-paper-3/60 px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft/60 focus:border-brand/50 focus:bg-paper-2 focus:outline-none focus:ring-4 focus:ring-brand/10"
         />
       </div>
+
+      <Dialog open={noticeOpen} onOpenChange={(open) => (open ? setNoticeOpen(true) : closeNotice())}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="rounded-[28px] border-line bg-paper text-ink sm:max-w-md"
+        >
+          <DialogHeader>
+            <DialogTitle className="text-lg font-extrabold tracking-tight">
+              选日期前请知悉
+            </DialogTitle>
+          </DialogHeader>
+          <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-ink">
+            <li>页面上的日期是官方预约系统既往放位情况的快照，会滞后于真实放位。</li>
+            <li>部分日期看着可选，实际受预约系统限制选不上，可能约不到最心仪的日期。</li>
+            <li>想提高成功率，建议多选几个日期，并在备注里写清其他要求。</li>
+          </ol>
+          <button
+            type="button"
+            onClick={closeNotice}
+            className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-[#fff8f1] shadow-lg shadow-brand/25 transition hover:bg-brand-deep"
+          >
+            我已阅读并知晓
+          </button>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={rushOpen} onOpenChange={setRushOpen}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="rounded-[28px] border-line bg-paper text-ink sm:max-w-md"
+        >
+          <DialogHeader>
+            <DialogTitle className="text-lg font-extrabold tracking-tight">
+              关于加急服务
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm leading-relaxed text-ink">
+            <p>
+              没有合适的可选的日期？这很常见，签证中心会根据递签人数进行限流，一些较为热门的签证往往无法有近期可选的日期。
+            </p>
+            {rush && (
+              <p>
+                您可以选择我们的加急服务，{rush.label} 仅需 {rush.symbol}
+                {rush.price}，可为您更快预约到期望的日期与时间。
+              </p>
+            )}
+            <p className="text-xs text-ink-soft">
+              如您还有其它疑虑，也可以向我们的客服了解更多资讯。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRushOpen(false)}
+            className="w-full rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-[#fff8f1] shadow-lg shadow-brand/25 transition hover:bg-brand-deep"
+          >
+            知道了
+          </button>
+        </DialogContent>
+      </Dialog>
     </StepCard>
   )
 }
