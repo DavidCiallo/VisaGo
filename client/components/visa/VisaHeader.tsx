@@ -1,10 +1,9 @@
-import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Plane, ShieldCheck } from "lucide-react"
+import { Plane } from "lucide-react"
 
 import { cn } from "@/client/lib/utils"
 
-export function VisaHeader({ right, className }: { right?: ReactNode; className?: string }) {
+export function VisaHeader({ className }: { className?: string }) {
   return (
     <header
       className={cn(
@@ -19,12 +18,6 @@ export function VisaHeader({ right, className }: { right?: ReactNode; className?
           </span>
           <span className="text-lg font-extrabold tracking-tight text-ink">VisaGo</span>
         </Link>
-        {right ?? (
-          <span className="flex items-center gap-1.5 rounded-full bg-paper-3 px-3 py-1.5 text-xs font-medium text-ink-soft">
-            <ShieldCheck className="size-3.5 text-mint" />
-            安全与隐私
-          </span>
-        )}
       </div>
     </header>
   )
