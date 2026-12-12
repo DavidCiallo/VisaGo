@@ -638,9 +638,12 @@ export class VisaService {
             return { exists, orders, joined: await this.joinedBriefs(slots, false) };
         }
 
-        // 姓名要么对得上登记过的姓名，要么对得上自己那份护照
-        if (registered && registered !== typed) throw new Error("姓名和这个邮箱之前登记的不一致");
+        // 姓名要么对得上登记过的姓名，要么对得上自己那份护照：一个邮箱被两个人共用时，
+        // 先登记的那一位不该把另一位挡在门外
         const mine = slots.filter((item) => passportNameMatches(item.row.passports[item.index], typed));
+        if (registered && registered !== typed && !mine.length) {
+            throw new Error("姓名和这个邮箱之前登记的不一致");
+        }
         if (!registered && slots.length && !mine.length) {
             throw new Error("姓名和这个邮箱在订单里的记录不一致");
         }
@@ -663,16 +666,15 @@ export class VisaService {
         };
     }
 
-    /** 这个邮箱落在哪些订单的哪一位上；自己下的单不算同行。 */
+    /** 这个邮箱落在哪些订单的哪几位上；同一个邮箱填了两位就是两位，自己下的单不算同行。 */
     static async participantSlots(email: string) {
         const rows = await visaOrderRepository.find({});
         const found: { row: VisaOrderEntity; index: number }[] = [];
         for (const row of rows) {
             if (normalizeEmail(String(row.customer_email ?? "")) === email) continue;
-            const index = (row.passports ?? []).findIndex(
-                (passport) => normalizeEmail(String(passport.email ?? "")) === email,
-            );
-            if (index >= 0) found.push({ row, index });
+            (row.passports ?? []).forEach((passport, index) => {
+                if (normalizeEmail(String(passport.email ?? "")) === email) found.push({ row, index });
+            });
         }
         return found;
     }
