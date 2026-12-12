@@ -264,6 +264,16 @@ export function PassportStep({
                 placeholder="13800138000"
               />
             </Field>
+            <Field label="邮箱">
+              <input
+                type="email"
+                inputMode="email"
+                className={inputClass}
+                value={passport.email ?? ""}
+                onChange={(event) => edit({ email: event.target.value })}
+                placeholder="you@example.com"
+              />
+            </Field>
             <Field label="出生日期">
               <input
                 type="date"

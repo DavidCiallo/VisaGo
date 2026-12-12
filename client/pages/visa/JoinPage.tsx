@@ -7,10 +7,21 @@ import { cn, formatDates } from "@/client/lib/utils"
 import { visaApi } from "@/client/api/instance"
 import { toast } from "@/client/methods/notify"
 import type { PassportDetails } from "@/shared/modules/visa/visa.entity"
-import type { VisaInviteResponse } from "@/shared/modules/visa/visa.interface"
+import { EMAIL_PATTERN, type VisaInviteResponse } from "@/shared/modules/visa/visa.interface"
 import { PassportStep } from "./PassportStep"
 
 type InviteOrder = NonNullable<VisaInviteResponse["data"]>["order"]
+
+const STATUS_LABELS: Record<string, string> = {
+  new: "待处理",
+  locked: "已锁定",
+  booking: "预约中",
+  queued: "排号中",
+  brushing: "刷位中",
+  revising: "待修改",
+  done: "已完成",
+  cancelled: "已取消",
+}
 
 const emptyPassport: PassportDetails = {
   first_name: "",
@@ -84,6 +95,14 @@ export function JoinPage() {
     if (!editing) return
     if (!passport.first_name.trim() || !passport.last_name.trim()) {
       toast.error("请填写姓和名")
+      return
+    }
+    if (!EMAIL_PATTERN.test((passport.email ?? "").trim())) {
+      toast.error("请填写邮箱，之后要用它查订单")
+      return
+    }
+    if (!(passport.phone ?? "").trim()) {
+      toast.error("请填写手机号")
       return
     }
 
@@ -183,6 +202,10 @@ export function JoinPage() {
               <dd className="text-right">
                 {order.travel_date} · {order.trip_days} 天
               </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-soft">状态</dt>
+              <dd className="text-right">{STATUS_LABELS[order.status] ?? order.status}</dd>
             </div>
           </dl>
         </div>

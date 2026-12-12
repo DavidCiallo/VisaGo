@@ -12,6 +12,8 @@ export interface PassportDetails {
     last_name: string;
     /** 出行人自己的手机号 */
     phone: string;
+    /** 出行人自己的邮箱，同行人凭它和姓名查自己在的订单 */
+    email?: string;
     birth_date: string;
     gender: string;
     nationality: string;

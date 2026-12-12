@@ -21,7 +21,7 @@ import {
   type VisaSettings,
 } from "@/shared/modules/visa/visa.settings"
 import type { PassportDetails, VisaOrderDTO } from "@/shared/modules/visa/visa.entity"
-import { EMAIL_PATTERN, type VisaOrderBrief, type VisaPayCode } from "@/shared/modules/visa/visa.interface"
+import { EMAIL_PATTERN, type VisaIdentifyResponse, type VisaJoinedOrder, type VisaOrderBrief, type VisaPayCode } from "@/shared/modules/visa/visa.interface"
 import { CountryStep } from "./CountryStep"
 import { IdentityStep, VisaMark } from "./IdentityStep"
 import { TravelersStep } from "./TravelersStep"
@@ -92,6 +92,7 @@ export function VisaBookingPage() {
   const [emailExists, setEmailExists] = useState<boolean | null>(null)
   const [verified, setVerified] = useState(false)
   const [history, setHistory] = useState<VisaOrderBrief[]>([])
+  const [joined, setJoined] = useState<VisaJoinedOrder[]>([])
   const [entering, setEntering] = useState(false)
   const [checking, setChecking] = useState(false)
   const [identityError, setIdentityError] = useState("")
@@ -195,7 +196,7 @@ export function VisaBookingPage() {
         if (item.key) localStorage.setItem(`visa_order_key_${item.token}`, item.key)
       }
       setVerified(true)
-      setHistory(res.data.orders ?? [])
+      applyIdentity(res.data)
       setEntering(false)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -233,7 +234,7 @@ export function VisaBookingPage() {
         if (item.key) localStorage.setItem(`visa_order_key_${item.token}`, item.key)
       }
       setVerified(true)
-      setHistory(res.data.orders ?? [])
+      applyIdentity(res.data)
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -379,6 +380,16 @@ export function VisaBookingPage() {
     }
   }
 
+  /** 核对通过之后：自己的订单走订单页，别人下的单只给同行人那一段。 */
+  function applyIdentity(data: VisaIdentifyResponse["data"]) {
+    setHistory(data?.orders ?? [])
+    const rows = data?.joined ?? []
+    for (const item of rows) {
+      if (item.key) localStorage.setItem(`visa_slot_key_${item.token}_${item.index}`, item.key)
+    }
+    setJoined(rows)
+  }
+
   /** 第一步：确认这个邮箱有没有登记过。 */
   async function checkEmail() {
     const value = email.trim()
@@ -433,7 +444,7 @@ export function VisaBookingPage() {
       return
     }
 
-    setHistory(res.data.orders ?? [])
+    applyIdentity(res.data)
     setEntering(false)
   }
 
@@ -548,6 +559,7 @@ export function VisaBookingPage() {
     setEmailExists(null)
     setVerified(false)
     setHistory([])
+    setJoined([])
     setEntering(false)
     setIdentityError("")
     setOriginCode("CN")
@@ -634,14 +646,14 @@ export function VisaBookingPage() {
     )
   }
 
-  if (history.length > 0 && !entering) {
+  if ((history.length > 0 || joined.length > 0) && !entering) {
     return (
       <div className="flex min-h-screen flex-col bg-paper text-ink">
         <VisaHeader className="hidden sm:block" />
         <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-6 sm:pt-10">
           <div className="rounded-[28px] border border-line bg-paper-2 p-5 shadow-[0_18px_40px_-32px_rgba(88,61,43,0.55)]">
             <p className="text-base font-extrabold text-ink">
-              这个邮箱下有 {history.length} 个订单
+              {history.length > 0 ? `这个邮箱下有 ${history.length} 个订单` : "你在这些订单里是同行人"}
             </p>
             <p className="mt-1 text-xs text-ink-soft">
               {customerName ? `${customerName} · ${email}` : email}
@@ -669,6 +681,34 @@ export function VisaBookingPage() {
                 </Link>
               ))}
             </div>
+
+            {joined.length > 0 && (
+              <>
+                <p className="mt-4 text-xs font-semibold text-ink-soft">作为同行人参与</p>
+                <div className="mt-2 space-y-2">
+                  {joined.map((item) => (
+                    <Link
+                      key={`${item.token}-${item.index}`}
+                      to={`/join/${item.token.toUpperCase()}`}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-paper-3/40 px-4 py-3 transition hover:border-brand/40"
+                    >
+                      <span className="min-w-0">
+                        <span className="text-sm font-semibold text-ink">
+                          {item.country_name}
+                          <span className="ml-1.5 text-[11px] font-normal text-ink-soft">
+                            {item.visa}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block truncate text-[11px] text-ink-soft">
+                          #{item.id.toUpperCase()} · 第 {item.index + 1} 位 · {item.travel_date}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold text-brand">我的信息</span>
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button

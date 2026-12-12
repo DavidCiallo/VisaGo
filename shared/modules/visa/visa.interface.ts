@@ -54,6 +54,7 @@ export function toPassportDetails(raw: any): PassportDetails {
             passportFields.map((field) => [field, String(raw?.[field] ?? "")]),
         ) as unknown as PassportDetails),
         phone: String(raw?.phone ?? ""),
+        email: normalizeEmail(String(raw?.email ?? "")),
     };
 }
 
@@ -219,6 +220,7 @@ export interface VisaInviteResponse {
             appointment_dates: string[];
             travel_date: string;
             trip_days: number;
+            status: string;
             travelers: number;
             slots: VisaInviteSlot[];
         };
@@ -581,6 +583,23 @@ export interface VisaOrderBrief {
     create_time: number;
 }
 
+/** 同行人凭邮箱认领到的订单，只带他自己那一份和行程摘要。 */
+export interface VisaJoinedOrder {
+    id: string;
+    token: string;
+    index: number;
+    /** 姓名核对通过才下发，用来改自己那份 */
+    key?: string;
+    country_name: string;
+    visa: string;
+    status: string;
+    appointment_city: string;
+    appointment_dates: string[];
+    travel_date: string;
+    trip_days: number;
+    create_time: number;
+}
+
 export interface VisaBackupOrder
     extends Omit<VisaOrderEntity, "id" | "create_time" | "update_time" | "delete_time"> {}
 
@@ -629,6 +648,8 @@ export interface VisaIdentifyResponse {
         exists: boolean;
         ok?: boolean;
         orders?: VisaOrderBrief[];
+        /** 自己作为同行人、别人下的单 */
+        joined?: VisaJoinedOrder[];
         keys?: { token: string; key: string }[];
     };
     message?: string;

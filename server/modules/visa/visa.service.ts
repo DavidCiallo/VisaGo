@@ -138,6 +138,16 @@ function serializeByToken<T>(token: string, task: () => Promise<T>): Promise<T> 
     return run;
 }
 
+/** 中文名按汉字比，拼音不分姓和名的先后。 */
+function passportNameMatches(passport: PassportDetails, name: string) {
+    const target = name.replace(/\s+/g, "");
+    if (!target) return false;
+    const first = String(passport.first_name ?? "").replace(/\s+/g, "");
+    const last = String(passport.last_name ?? "").replace(/\s+/g, "");
+    const cn = String(passport.name_cn ?? "").replace(/\s+/g, "");
+    return target === `${last}${first}` || target === `${first}${last}` || (Boolean(cn) && target === cn);
+}
+
 export class VisaService {
     static async getSettings(): Promise<VisaSettings> {
         const row = await visaSettingsRepository.findOne({});
@@ -615,29 +625,90 @@ export class VisaService {
         const normalized = normalizeEmail(email);
         if (!EMAIL_PATTERN.test(normalized)) throw new Error("邮箱格式不对");
 
+        const typed = String(name ?? "").trim();
         const orders = await this.orderHistory(normalized);
-        const keys = await this.orderKeys(normalized);
+        const slots = await this.participantSlots(normalized);
         const existing = await visaCustomerRepository.findOne({ email: normalized });
-        if (!existing) {
-            // 邮箱先落库，姓名可以之后再补
-            await visaCustomerRepository.insert({ email: normalized, name });
-            return name ? { exists: false, ok: true, orders, keys } : { exists: false, orders };
+        const registered = existing?.name.trim() ?? "";
+        const exists = Boolean(registered);
+
+        if (!typed) {
+            // 只有邮箱时先说有没有这个人，姓名下一步再核
+            if (!existing) await visaCustomerRepository.insert({ email: normalized, name: "" });
+            return { exists, orders, joined: await this.joinedBriefs(slots, false) };
         }
 
-        // 姓名留空的档案等于还没登记姓名，这次填上就行
-        if (!existing.name.trim()) {
-            if (!name) return { exists: false, orders };
+        // 姓名要么对得上登记过的姓名，要么对得上自己那份护照
+        if (registered && registered !== typed) throw new Error("姓名和这个邮箱之前登记的不一致");
+        const mine = slots.filter((item) => passportNameMatches(item.row.passports[item.index], typed));
+        if (!registered && slots.length && !mine.length) {
+            throw new Error("姓名和这个邮箱在订单里的记录不一致");
+        }
+
+        if (!existing) {
+            await visaCustomerRepository.insert({ email: normalized, name: typed });
+        } else if (!registered) {
             await visaCustomerRepository.update(
                 { id: existing.id },
-                { name, update_time: Date.now() },
+                { name: typed, update_time: Date.now() },
             );
-            return { exists: false, ok: true, orders, keys };
         }
 
-        if (!name) return { exists: true, orders };
-        if (existing.name.trim() !== name) throw new Error("姓名和这个邮箱之前登记的不一致");
+        return {
+            exists,
+            ok: true,
+            orders,
+            keys: await this.orderKeys(normalized),
+            joined: await this.joinedBriefs(mine, true),
+        };
+    }
 
-        return { exists: true, ok: true, orders, keys };
+    /** 这个邮箱落在哪些订单的哪一位上；自己下的单不算同行。 */
+    static async participantSlots(email: string) {
+        const rows = await visaOrderRepository.find({});
+        const found: { row: VisaOrderEntity; index: number }[] = [];
+        for (const row of rows) {
+            if (normalizeEmail(String(row.customer_email ?? "")) === email) continue;
+            const index = (row.passports ?? []).findIndex(
+                (passport) => normalizeEmail(String(passport.email ?? "")) === email,
+            );
+            if (index >= 0) found.push({ row, index });
+        }
+        return found;
+    }
+
+    /** 同行人视角的摘要；姓名核对通过才带上自己那份的 slot key，别人的字段一律不下发。 */
+    static async joinedBriefs(slots: { row: VisaOrderEntity; index: number }[], withKeys: boolean) {
+        const result = [];
+        for (const { row, index } of slots) {
+            const keys = { ...(row.slot_keys ?? {}) };
+            let key = keys[index];
+            if (withKeys && !key) {
+                key = nanoid(16);
+                keys[index] = key;
+                await visaOrderRepository.update(
+                    { id: row.id },
+                    { slot_keys: keys, update_time: Date.now() },
+                );
+            }
+            const current = await this.advance(row);
+            const country = findCountry(current.country_code);
+            result.push({
+                id: current.id,
+                token: current.invite_token,
+                index,
+                ...(withKeys ? { key } : {}),
+                country_name: country?.name ?? current.country_code,
+                visa: country?.visa ?? "签证",
+                status: current.status,
+                appointment_city: current.appointment_city,
+                appointment_dates: current.appointment_dates,
+                travel_date: current.travel_date,
+                trip_days: current.trip_days,
+                create_time: current.create_time,
+            });
+        }
+        return result;
     }
 
     /** 只有姓名核对通过时才把订单查看密钥发出去。 */
@@ -1030,6 +1101,12 @@ export class VisaService {
             if (target < 0) throw new Error("所有出行人都已填写完成");
             if (target >= order.passports.length) throw new Error("没有这位出行人");
 
+            // 邮箱和手机号留给同行人自己：以后用邮箱 + 姓名就能找回这笔单
+            const contact = normalizeEmail(String(passport.email ?? ""));
+            if (!EMAIL_PATTERN.test(contact)) throw new Error("请填写出行人本人的邮箱");
+            const phone = String(passport.phone ?? "").trim();
+            if (!phone) throw new Error("请填写出行人的手机号");
+
             const keys = { ...(order.slot_keys ?? {}) };
             if (passportFilled(order.passports[target]) && keys[target] !== slotKey) {
                 throw new Error("这一位已经有人填过了，改不了");
@@ -1038,7 +1115,8 @@ export class VisaService {
             const key = keys[target] ?? nanoid(16);
             keys[target] = key;
 
-            const passports = order.passports.map((item, i) => (i === target ? passport : item));
+            const stored = { ...passport, email: contact, phone };
+            const passports = order.passports.map((item, i) => (i === target ? stored : item));
             await visaOrderRepository.update(
                 { id: order.id },
                 { passports, slot_keys: keys, update_time: Date.now() },
@@ -1082,6 +1160,7 @@ export class VisaService {
             appointment_dates: order.appointment_dates,
             travel_date: order.travel_date,
             trip_days: order.trip_days,
+            status: order.status,
             travelers: order.travelers,
             slots: order.passports.map((passport, index) => {
                 const filled = passportFilled(passport);
