@@ -7,7 +7,7 @@ import { cn, formatDates } from "@/client/lib/utils"
 import { visaApi } from "@/client/api/instance"
 import { toast } from "@/client/methods/notify"
 import type { PassportDetails } from "@/shared/modules/visa/visa.entity"
-import { EMAIL_PATTERN, type VisaInviteResponse } from "@/shared/modules/visa/visa.interface"
+import { type VisaInviteResponse } from "@/shared/modules/visa/visa.interface"
 import { PassportStep } from "./PassportStep"
 
 type InviteOrder = NonNullable<VisaInviteResponse["data"]>["order"]
@@ -97,8 +97,8 @@ export function JoinPage() {
       toast.error("请填写姓和名")
       return
     }
-    if (!EMAIL_PATTERN.test((passport.email ?? "").trim())) {
-      toast.error("请填写邮箱，之后要用它查订单")
+    if (!(passport.passport_number ?? "").trim()) {
+      toast.error("请填写护照号，之后要用它查订单")
       return
     }
     if (!(passport.phone ?? "").trim()) {

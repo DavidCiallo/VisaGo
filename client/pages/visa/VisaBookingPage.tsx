@@ -390,6 +390,20 @@ export function VisaBookingPage() {
     setJoined(rows)
   }
 
+  /** 同行人不需要注册，姓名 + 护照号就能查到自己参与的订单。 */
+  async function lookupCompanion(name: string, passportNo: string): Promise<string | null> {
+    const res = await visaApi.identify({ name, passport_no: passportNo })
+    if (res.success && res.data?.ok) {
+      applyIdentity(res.data)
+      setEmail("")
+      setCustomerName(name)
+      setVerified(true)
+      setEntering(false)
+      return null
+    }
+    return res.message || "没找到你的订单"
+  }
+
   /** 第一步：确认这个邮箱有没有登记过。 */
   async function checkEmail() {
     const value = email.trim()
@@ -636,6 +650,7 @@ export function VisaBookingPage() {
             error={identityError}
             onChange={patchIdentity}
             onContinue={phase === "email" ? checkEmail : verifyIdentity}
+            onCompanion={lookupCompanion}
           />
         </main>
 
@@ -656,7 +671,7 @@ export function VisaBookingPage() {
               {history.length > 0 ? `这个邮箱下有 ${history.length} 个订单` : "你在这些订单里是同行人"}
             </p>
             <p className="mt-1 text-xs text-ink-soft">
-              {customerName ? `${customerName} · ${email}` : email}
+              {[customerName, email].filter(Boolean).join(" · ")}
             </p>
 
             <div className="mt-4 space-y-2">

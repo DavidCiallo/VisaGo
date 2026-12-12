@@ -58,6 +58,14 @@ export function VisaLandingPage() {
         <p className="mt-4 text-xs text-ink-soft/80">
           约不到递签时间全额退款
         </p>
+        <p className="mt-3">
+          <Link
+            to="/apply?list=1"
+            className="text-sm font-semibold text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-brand-deep"
+          >
+            已有订单？查看进度
+          </Link>
+        </p>
 
         <div className="mt-14 overflow-hidden rounded-[28px] border border-line bg-paper-2 p-4 text-left shadow-[0_18px_40px_-32px_rgba(88,61,43,0.5)] sm:flex sm:items-center sm:gap-5 sm:p-5">
           <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-2xl sm:size-24">

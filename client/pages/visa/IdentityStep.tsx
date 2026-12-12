@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type FormEvent } from "react"
 
 import {
   Dialog,
@@ -57,6 +57,7 @@ export function IdentityStep({
   error,
   onChange,
   onContinue,
+  onCompanion,
 }: {
   email: string
   name: string
@@ -66,9 +67,32 @@ export function IdentityStep({
   error: string
   onChange: (patch: { email?: string; name?: string; back?: boolean }) => void
   onContinue: () => void
+  /** 同行人用姓名 + 护照号查自己在的订单，返回错误文案 */
+  onCompanion: (name: string, passportNo: string) => Promise<string | null>
 }) {
   const askingName = phase === "name"
   const [policyOpen, setPolicyOpen] = useState(false)
+  const [companionOpen, setCompanionOpen] = useState(false)
+  const [companionName, setCompanionName] = useState("")
+  const [companionNo, setCompanionNo] = useState("")
+  const [companionBusy, setCompanionBusy] = useState(false)
+  const [companionError, setCompanionError] = useState("")
+
+  async function submitCompanion(event: FormEvent) {
+    event.preventDefault()
+    if (!companionName.trim()) {
+      setCompanionError("请填写姓名")
+      return
+    }
+    if (!companionNo.trim()) {
+      setCompanionError("请填写护照号")
+      return
+    }
+    setCompanionBusy(true)
+    const message = await onCompanion(companionName.trim(), companionNo.trim())
+    setCompanionBusy(false)
+    setCompanionError(message ?? "")
+  }
 
   return (
     <div className="relative w-full max-w-md">
@@ -133,6 +157,61 @@ export function IdentityStep({
             {checking ? "查询中…" : "继续"}
           </button>
         </form>
+
+        <div className="my-5 flex items-center gap-3 text-[11px] text-ink-soft/70">
+          <span className="h-px flex-1 bg-line" />
+          或
+          <span className="h-px flex-1 bg-line" />
+        </div>
+
+        {companionOpen ? (
+          <form onSubmit={submitCompanion} className="space-y-3">
+            <input
+              value={companionName}
+              onChange={(event) => setCompanionName(event.target.value)}
+              placeholder="姓名（和护照上一致）"
+              maxLength={40}
+              className="h-12 w-full rounded-full border border-line bg-paper-3/70 px-5 text-sm text-ink placeholder:text-ink-soft/60 focus:border-brand/50 focus:bg-paper-2 focus:outline-none focus:ring-4 focus:ring-brand/10"
+            />
+            <input
+              value={companionNo}
+              onChange={(event) => setCompanionNo(event.target.value)}
+              placeholder="护照号"
+              maxLength={20}
+              className="h-12 w-full rounded-full border border-line bg-paper-3/70 px-5 text-sm uppercase text-ink placeholder:normal-case placeholder:text-ink-soft/60 focus:border-brand/50 focus:bg-paper-2 focus:outline-none focus:ring-4 focus:ring-brand/10"
+            />
+            {companionError && (
+              <p className="pl-5 text-[11px] font-medium text-brand-deep">{companionError}</p>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={companionBusy}
+                className="h-11 flex-1 rounded-full border border-line bg-paper-3/60 text-sm font-semibold text-ink transition hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {companionBusy ? "查询中…" : "查看我参与的订单"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCompanionOpen(false)
+                  setCompanionError("")
+                }}
+                className="shrink-0 px-3 text-xs font-semibold text-ink-soft transition hover:text-ink"
+              >
+                取消
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCompanionOpen(true)}
+            className="w-full text-center text-xs font-semibold text-brand"
+          >
+            我是同行人，用姓名和护照号查看
+          </button>
+        )}
       </div>
 
       <p className="mt-5 text-center text-[11px] leading-relaxed text-ink-soft/80">

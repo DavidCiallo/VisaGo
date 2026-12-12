@@ -485,8 +485,10 @@ export interface VisaOrderAttachInput {
 }
 
 export interface VisaIdentifyInput {
-    email: string;
+    email?: string;
     name?: string;
+    /** 同行人用姓名 + 护照号查自己在的订单，和邮箱二选一 */
+    passport_no?: string;
 }
 
 export interface VisaOrderUpdateInput {

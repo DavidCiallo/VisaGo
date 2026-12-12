@@ -363,6 +363,13 @@ async function removeTraveler(request: VisaRemoveTravelerInput) {
 }
 
 async function identify(request: VisaIdentifyInput) {
+    const passportNo = String(request?.passport_no ?? "").trim();
+    if (passportNo) {
+        return await VisaService.identifyTraveler(
+            String(request?.name ?? "").trim(),
+            passportNo,
+        );
+    }
     return await VisaService.identify(
         String(request?.email ?? ""),
         String(request?.name ?? "").trim(),
