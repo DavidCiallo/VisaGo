@@ -30,6 +30,8 @@ export interface VisaOrderFile {
     name: string;
     size: number;
     time: number;
+    /** 由服务端填入；不替代原文件 id。 */
+    short_code?: string;
 }
 
 export interface VisaOrderEntity {

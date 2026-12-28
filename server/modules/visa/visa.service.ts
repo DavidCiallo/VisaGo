@@ -37,6 +37,7 @@ import {
 import { ocrConfigured, recognizePassport, recognizeWords } from "./visa.ocr";
 import { gbpToCny } from "./visa.fx";
 import { extractPdfText, findDateTimes, findReference } from "./visa.pdf";
+import { VisaFileLinks } from "./visa.file-links";
 
 interface VisaSettingsRow {
     id: string;
@@ -94,6 +95,15 @@ const UPLOAD_DIR = process.env.DATA_DIR
           "data/uploads",
       );
 
+const fileLinks = new VisaFileLinks(path.join(UPLOAD_DIR, "..", "visafilelinks.jsonl"));
+
+function* attachedFileIds(orders: Iterable<Pick<VisaOrderEntity, "files">>) {
+    for (const order of orders) {
+        if (!Array.isArray(order.files)) continue;
+        for (const file of order.files) if (file?.id) yield file.id;
+    }
+}
+
 const UPLOAD_EXT: Record<string, string> = {
     "image/png": ".png",
     "image/jpeg": ".jpg",
@@ -150,6 +160,21 @@ function passportNameMatches(passport: PassportDetails, name: string) {
 }
 
 export class VisaService {
+    /** 首次上线给存量附件补号，后续重启沿用原号。 */
+    static async initializeFileLinks() {
+        for await (const orders of visaOrderRepository.findAllIgnoreDeleteBatch()) {
+            fileLinks.ensure(attachedFileIds(orders.filter((order) => !order.delete_time)));
+        }
+    }
+
+    static withFileCode(file: VisaOrderFile): VisaOrderFile {
+        return { ...file, short_code: fileLinks.codeFor(file.id) };
+    }
+
+    static fileIdForCode(code: string) {
+        return fileLinks.fileFor(code);
+    }
+
     static async getSettings(): Promise<VisaSettings> {
         const row = await visaSettingsRepository.findOne({});
         return row ? normalizeSettings(row) : buildDefaultSettings();
@@ -459,6 +484,7 @@ export class VisaService {
             size: upload.size,
             time: Date.now(),
         };
+        fileLinks.ensure([file.id]);
 
         await visaOrderRepository.update(
             { id: row.id },
@@ -553,7 +579,7 @@ export class VisaService {
         }
 
         return {
-            version: 3,
+            version: 4,
             exported_at: Date.now(),
             settings,
             customers: customers.map((row) => ({ email: row.email, name: row.name })),
@@ -571,6 +597,7 @@ export class VisaService {
                 return rest;
             }),
             files,
+            file_links: fileLinks.export(),
         };
     }
 
@@ -584,6 +611,10 @@ export class VisaService {
         const payCodes = Array.isArray(backup.pay_codes) ? backup.pay_codes : [];
         const files =
             backup.files && typeof backup.files === "object" ? (backup.files as Record<string, string>) : {};
+
+        // 保留现有编号，即使导入的是不带短链的旧备份。冲突在清库前拒绝。
+        if (Array.isArray(backup.file_links)) fileLinks.restore(backup.file_links);
+        fileLinks.ensure(attachedFileIds(orders));
 
         await visaOrderRepository.truncate();
         await visaCustomerRepository.truncate();
@@ -844,7 +875,7 @@ export class VisaService {
             target: `${order.appointment_city}${country?.name ?? ""}签`,
             time: order.position ?? "",
             // 只给路径，域名由回调地址里自己带
-            file: order.files?.length ? visaOrderFileUrl(order.files[0]) : "",
+            file: order.files?.length ? visaOrderFileUrl(this.withFileCode(order.files[0])) : "",
         };
 
         void (async () => {

@@ -12,11 +12,12 @@ import { authMount } from "../modules/auth/auth.controller";
 import { accountMount } from "../modules/account/account.controller";
 import { demoMount } from "../modules/demo/demo.controller";
 import { blogMount } from "../modules/blog/blog.controller";
-import { visaMount } from "../modules/visa/visa.controller";
-import { docsMount } from "../modules/visa/visa.controller";
+import { docsMount, serveVisaShortFile, visaMount } from "../modules/visa/visa.controller";
+import { VisaService } from "../modules/visa/visa.service";
 
 const PORT = parseInt(process.env.SERVER_PORT || process.env.PORT || "3300");
 await initialize();
+await VisaService.initializeFileLinks();
 
 // @ts-ignore
 Bun.serve({
@@ -25,6 +26,9 @@ Bun.serve({
     async fetch(req: Request) {
         const url = new URL(req.url);
         const pathName = url.pathname;
+
+        const shortFile = await serveVisaShortFile(req, url);
+        if (shortFile) return shortFile;
 
         const apiResponse = await mounthttp(req, [
             authMount,

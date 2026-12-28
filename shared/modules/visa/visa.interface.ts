@@ -620,6 +620,8 @@ export interface VisaBackup {
     pay_codes?: any[];
     /** 文件名 → base64，收款码图片和预约信 PDF 都在这里 */
     files?: Record<string, string>;
+    /** 持久化短链，含曾经使用过但已删除的文件编号。 */
+    file_links?: { code: string; file_id: string }[];
 }
 
 export interface VisaExportInput {

@@ -23,6 +23,10 @@ export default defineConfig({
     server: {
         historyApiFallback: true,
         proxy: {
+            "/f/": {
+                target: "http://127.0.0.1:3900",
+                changeOrigin: true,
+            },
             "/api": {
                 target: "http://127.0.0.1:3900",
                 changeOrigin: true,

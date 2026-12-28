@@ -669,7 +669,7 @@ export function OrderStatusPage() {
                 {order.files.map((file) => (
                   <li key={file.id}>
                     <a
-                      href={visaOrderFileUrl(file)}
+                      href={visaOrderFileUrl(file, true, true)}
                       download={file.name}
                       className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper-3/40 px-3 py-2 text-xs font-semibold text-ink transition hover:border-brand/40"
                     >

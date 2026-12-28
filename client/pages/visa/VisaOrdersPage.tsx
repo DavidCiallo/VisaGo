@@ -33,7 +33,7 @@ import {
   type VisaOriginCode,
   type VisaSettings,
 } from "@/shared/modules/visa/visa.settings"
-import type { VisaOrderDTO } from "@/shared/modules/visa/visa.entity"
+import type { VisaOrderDTO, VisaOrderFile } from "@/shared/modules/visa/visa.entity"
 import { visaOrderFileUrl } from "@/shared/modules/visa/visa.file"
 
 const STATUS_LABELS: Record<string, string> = {
@@ -332,6 +332,15 @@ export function VisaOrdersPage() {
       toast.success("已复制")
     } catch {
       toast.error("复制不了，手动选一下")
+    }
+  }
+
+  async function copyFileLink(file: VisaOrderFile) {
+    try {
+      await navigator.clipboard.writeText(new URL(visaOrderFileUrl(file), window.location.origin).href)
+      toast.success("已复制下载链接")
+    } catch {
+      toast.error("复制失败，请检查浏览器的剪贴板权限")
     }
   }
 
@@ -969,13 +978,20 @@ export function VisaOrdersPage() {
                       {selected.files.map((file) => (
                         <span key={file.id} className="flex items-center gap-1">
                           <a
-                            href={visaOrderFileUrl(file, false)}
+                            href={visaOrderFileUrl(file, false, true)}
                             target="_blank"
                             rel="noreferrer"
                             className="text-xs underline underline-offset-2"
                           >
                             {file.name}
                           </a>
+                          <button
+                            type="button"
+                            onClick={() => void copyFileLink(file)}
+                            className="text-muted-foreground text-xs transition hover:text-brand"
+                          >
+                            复制下载链接
+                          </button>
                           {selected.status === "revising" && (
                             <button
                               type="button"

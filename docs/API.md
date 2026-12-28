@@ -158,7 +158,10 @@ form_filled[], revision_note
 
 | 接口 | 说明 |
 | --- | --- |
+| `/f/<short_code>` | GET/HEAD，预约信短链，默认按保存的文件名下载；可在短码后加 `/文件名` 方便辨认，或加 `?preview=1` 在线预览 |
 | `/api/visa/file?id=<file_id>` | GET，直接返回 PDF/图片字节，id 是随机串。预约信链接可带展示用的 `name`；加 `download=1` 直接下载，文件名以订单里保存的名称为准 |
+
+预约附件的 `short_code` 为 16 个随机字符，不设有效期。服务启动时自动为存量附件分配短码，已有链接不重定向、仍按原行为响应。短码映射随整库备份迁移；附件删除后短链返回 404，短码不会分配给其他文件。
 
 ## 识别与排期
 
@@ -187,7 +190,7 @@ form_filled[], revision_note
 | `{pnum}` | 下单人数 |
 | `{target}` | 递签目标，如 `北京冰岛签` |
 | `{time}` | 预约到的位置 |
-| `{file}` | 预约信下载路径，如 `/api/visa/file?id=xxx.pdf&name=ISL78667774645.pdf&download=1`，不含域名 |
+| `{file}` | 预约信下载短路径，如 `/f/q7Nz_Bu4w2hXvT9K`，不含域名 |
 
 回调失败只记在服务端日志里，不影响下单和改状态。订单只有「预约信」和「预约到的位置」都有值时才自动变 `done`，`order-set-status` 不接受 `done`。
 
