@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { nanoid } from "nanoid";
+import { customAlphabet } from "nanoid";
 import { VISA_FILE_CODE_LENGTH } from "../../../shared/modules/visa/visa.file";
 
 export interface VisaFileLink {
@@ -8,8 +8,10 @@ export interface VisaFileLink {
     file_id: string;
 }
 
-/** 新号 6 位；4-32 位放宽是为了兼容已经落盘的 16 位旧码。 */
+/** 校验范围保持宽松：已落盘的旧码可能是大小写字母、下划线或连字符（含 16 位老格式），只认不挑新号。 */
 const codePattern = /^[A-Za-z0-9_-]{4,32}$/;
+/** 新分配的短码只用大写字母和数字，URL 里不用转义、肉眼好读。 */
+const newCode = customAlphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", VISA_FILE_CODE_LENGTH);
 const validFileId = (id: string) => typeof id === "string" && /^[\w.-]+\.(pdf|jpg|webp|png)$/.test(id) && !id.includes("..");
 
 /** 单进程 JSONL 存储。编号只追加、不回收，避免旧链接下载到另一个人的文件。 */
@@ -59,7 +61,7 @@ export class VisaFileLinks {
         for (const fileId of fileIds) {
             if (!validFileId(fileId) || this.byFile.has(fileId) || seen.has(fileId)) continue;
             let code: string;
-            do code = nanoid(VISA_FILE_CODE_LENGTH);
+            do code = newCode();
             while (this.byCode.has(code) || additions.has(code));
             additions.set(code, fileId);
             seen.add(fileId);

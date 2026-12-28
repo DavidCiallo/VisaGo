@@ -130,5 +130,6 @@ test("兼容已落盘的 16 位旧码，新分配的是 6 位", async () => {
     links.ensure(["legacy-new.pdf"]);
     const added = links.export().find((row) => row.file_id === "legacy-new.pdf");
     expect(added?.code).toHaveLength(VISA_FILE_CODE_LENGTH);
+    expect(added?.code).toMatch(/^[A-Z0-9]+$/);
     expect(links.export()).toHaveLength(2);
 });
