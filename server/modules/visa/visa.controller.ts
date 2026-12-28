@@ -43,7 +43,6 @@ import {
     VisaSaveSettingsRequest,
 } from "../../../shared/modules/visa/visa.interface";
 import { visaRoutes } from "../../../shared/modules/visa/visa.router";
-import { VISA_FILE_CODE_LENGTH } from "../../../shared/modules/visa/visa.file";
 import { getIdentifyByVerify } from "../auth/auth.service";
 import { VisaService } from "./visa.service";
 import { ocrConfigured, recognizePassport } from "./visa.ocr";
@@ -354,7 +353,8 @@ async function file(request: { id: string; name?: string; download?: string }) {
     return fileResponse(filePath, name, download, "private, max-age=600");
 }
 
-const shortFilePath = new RegExp(`^/f/([A-Za-z0-9_-]{${VISA_FILE_CODE_LENGTH}})(?:/[^/]+)?$`);
+/** 兼容 16 位旧码和 6 位新码，具体是否存在由映射表决定。 */
+const shortFilePath = /^\/f\/([A-Za-z0-9_-]{4,32})(?:\/[^/]+)?$/;
 
 export async function serveVisaShortFile(request: Request, url: URL): Promise<Response | null> {
     if (!url.pathname.startsWith("/f/")) return null;

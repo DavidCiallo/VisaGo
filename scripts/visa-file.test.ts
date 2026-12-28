@@ -117,3 +117,18 @@ test("新附件立即分配短链，删除后失效且不回收短码", async ()
     expect((await get(url)).status).toBe(404);
     expect(VisaService.fileIdForCode(attachment.short_code!)).toBe(attachment.id);
 });
+
+test("兼容已落盘的 16 位旧码，新分配的是 6 位", async () => {
+    const dir = join(dataDir, "legacy");
+    await mkdir(dir, { recursive: true });
+    await writeFile(
+        join(dir, "links.jsonl"),
+        JSON.stringify({ code: "AbCdEfGhIjKlMnOp", file_id: imageId }) + "\n",
+    );
+    const links = new VisaFileLinks(join(dir, "links.jsonl"));
+    expect(links.fileFor("AbCdEfGhIjKlMnOp")).toBe(imageId);
+    links.ensure(["legacy-new.pdf"]);
+    const added = links.export().find((row) => row.file_id === "legacy-new.pdf");
+    expect(added?.code).toHaveLength(VISA_FILE_CODE_LENGTH);
+    expect(links.export()).toHaveLength(2);
+});

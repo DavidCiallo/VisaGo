@@ -8,7 +8,8 @@ export interface VisaFileLink {
     file_id: string;
 }
 
-const codePattern = new RegExp(`^[A-Za-z0-9_-]{${VISA_FILE_CODE_LENGTH}}$`);
+/** 新号 6 位；4-32 位放宽是为了兼容已经落盘的 16 位旧码。 */
+const codePattern = /^[A-Za-z0-9_-]{4,32}$/;
 const validFileId = (id: string) => typeof id === "string" && /^[\w.-]+\.(pdf|jpg|webp|png)$/.test(id) && !id.includes("..");
 
 /** 单进程 JSONL 存储。编号只追加、不回收，避免旧链接下载到另一个人的文件。 */
