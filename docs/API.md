@@ -158,7 +158,7 @@ form_filled[], revision_note
 
 | 接口 | 说明 |
 | --- | --- |
-| `/api/visa/file?id=<file_id>` | GET，直接返回 PDF/图片字节，id 是随机串 |
+| `/api/visa/file?id=<file_id>` | GET，直接返回 PDF/图片字节，id 是随机串。预约信链接可带展示用的 `name`；加 `download=1` 直接下载，文件名以订单里保存的名称为准 |
 
 ## 识别与排期
 
@@ -187,7 +187,7 @@ form_filled[], revision_note
 | `{pnum}` | 下单人数 |
 | `{target}` | 递签目标，如 `北京冰岛签` |
 | `{time}` | 预约到的位置 |
-| `{file}` | 预约信文件路径，如 `/api/visa/file?id=xxx.pdf`，不含域名 |
+| `{file}` | 预约信下载路径，如 `/api/visa/file?id=xxx.pdf&name=ISL78667774645.pdf&download=1`，不含域名 |
 
 回调失败只记在服务端日志里，不影响下单和改状态。订单只有「预约信」和「预约到的位置」都有值时才自动变 `done`，`order-set-status` 不接受 `done`。
 

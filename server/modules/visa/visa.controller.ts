@@ -1,3 +1,4 @@
+import path from "node:path";
 import { VisaOrderDTO, type VisaOrderEntity } from "../../../shared/modules/visa/visa.entity";
 import {
     passportFilled,
@@ -314,7 +315,7 @@ async function payCodeScan(request: VisaPayCodeScanInput) {
 }
 
 /** 收款码和预约信都从这里按 id 取，id 是随机串，猜不到。 */
-async function file(request: { id: string }) {
+async function file(request: { id: string; name?: string; download?: string }) {
     const filePath = VisaService.resolveUpload(request?.id);
     // @ts-ignore Bun 运行时
     const body = Bun.file(filePath);
@@ -326,9 +327,25 @@ async function file(request: { id: string }) {
             ? "image/webp"
             : "image/png";
 
-    return new Response(body, {
-        headers: { "Content-Type": type, "Cache-Control": "private, max-age=600" },
-    });
+    const headers = new Headers({ "Content-Type": type, "Cache-Control": "private, max-age=600" });
+    if (type === "application/pdf" || request.name || request.download === "1") {
+        const storedName = await VisaService.orderFileName(path.basename(filePath));
+        if (typeof storedName === "string" && storedName) {
+            // 文件名可含中文；去掉不安全的字符，再按 RFC 8187 编码。
+            const safeName = storedName.replace(/[\x00-\x1f\x7f<>:"/\\|?*]/g, "_").trim();
+            const ext = path.extname(filePath);
+            const name = safeName.toLowerCase().endsWith(ext) ? safeName : `${safeName || "附件"}${ext}`;
+            const ascii = name.replace(/[^\x20-\x7e]/g, "_");
+            const encoded = encodeURIComponent(Buffer.from(name).toString("utf8")).replace(
+                /['()*]/g,
+                (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+            );
+            const mode = request.download === "1" ? "attachment" : "inline";
+            headers.set("Content-Disposition", `${mode}; filename="${ascii}"; filename*=UTF-8''${encoded}`);
+        }
+    }
+
+    return new Response(body, { headers });
 }
 
 async function passportScan(request: VisaPassportScanInput) {

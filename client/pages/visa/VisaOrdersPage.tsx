@@ -34,6 +34,7 @@ import {
   type VisaSettings,
 } from "@/shared/modules/visa/visa.settings"
 import type { VisaOrderDTO } from "@/shared/modules/visa/visa.entity"
+import { visaOrderFileUrl } from "@/shared/modules/visa/visa.file"
 
 const STATUS_LABELS: Record<string, string> = {
   new: "待处理",
@@ -968,7 +969,7 @@ export function VisaOrdersPage() {
                       {selected.files.map((file) => (
                         <span key={file.id} className="flex items-center gap-1">
                           <a
-                            href={`/api/visa/file?id=${file.id}`}
+                            href={visaOrderFileUrl(file, false)}
                             target="_blank"
                             rel="noreferrer"
                             className="text-xs underline underline-offset-2"

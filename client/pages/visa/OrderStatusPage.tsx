@@ -8,6 +8,7 @@ import { cn, formatDates, toUploadImage } from "@/client/lib/utils"
 import { visaApi } from "@/client/api/instance"
 import { toast } from "@/client/methods/notify"
 import type { VisaOrderDTO } from "@/shared/modules/visa/visa.entity"
+import { visaOrderFileUrl } from "@/shared/modules/visa/visa.file"
 import {
   MAX_TRAVELERS,
   normalizeSlotSupport,
@@ -668,7 +669,7 @@ export function OrderStatusPage() {
                 {order.files.map((file) => (
                   <li key={file.id}>
                     <a
-                      href={`/api/visa/file?id=${file.id}`}
+                      href={visaOrderFileUrl(file)}
                       download={file.name}
                       className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper-3/40 px-3 py-2 text-xs font-semibold text-ink transition hover:border-brand/40"
                     >

@@ -9,6 +9,7 @@ import {
     type VisaOrderFile,
 } from "../../../shared/modules/visa/visa.entity";
 import { findCountry, MAX_TRAVELERS, quoteVisa } from "../../../shared/modules/visa/visa.catalog";
+import { visaOrderFileUrl } from "../../../shared/modules/visa/visa.file";
 import {
     buildDefaultSettings,
     centersFor,
@@ -507,11 +508,23 @@ export class VisaService {
         return { amount: money ? Number(money[1]) : null, text, words };
     }
 
-    static resolveUpload(id: string) {        const clean = String(id ?? "").replace(/[^A-Za-z0-9._-]/g, "");
+    static resolveUpload(id: string) {
+        const clean = String(id ?? "").replace(/[^A-Za-z0-9._-]/g, "");
         if (!clean || clean.includes("..")) throw new Error("文件不存在");
         const file = path.join(UPLOAD_DIR, clean);
         if (!fs.existsSync(file)) throw new Error("文件不存在");
         return file;
+    }
+
+    /** 旧的纯 id 链接也能取到订单里的文件名，不信任 URL 中的名字。 */
+    static async orderFileName(fileId: string) {
+        for await (const orders of visaOrderRepository.findAllIgnoreDeleteBatch()) {
+            for (const order of orders) {
+                if (order.delete_time || !Array.isArray(order.files)) continue;
+                const file = order.files.find((file) => file?.id === fileId);
+                if (file) return file.name;
+            }
+        }
     }
 
     /** 备份只导出业务字段，id 和时间戳由导入时重新生成。 */
@@ -831,7 +844,7 @@ export class VisaService {
             target: `${order.appointment_city}${country?.name ?? ""}签`,
             time: order.position ?? "",
             // 只给路径，域名由回调地址里自己带
-            file: order.files?.length ? `/api/visa/file?id=${order.files[0].id}` : "",
+            file: order.files?.length ? visaOrderFileUrl(order.files[0]) : "",
         };
 
         void (async () => {
