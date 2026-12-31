@@ -141,6 +141,7 @@ export function VisaOrdersPage() {
   const [fx, setFx] = useState<{ rate: number; date: string; source: string } | null>(null)
   const [candidates, setCandidates] = useState<string[]>([])
   const [picked, setPicked] = useState<string[]>([])
+  const [positionSaved, setPositionSaved] = useState(false)
   const letterInput = useRef<HTMLInputElement>(null)
 
   async function loadSettings() {
@@ -211,6 +212,7 @@ export function VisaOrdersPage() {
     setCenterDraft(order.appointment_city)
     setCandidates([])
     setPhotos([])
+    setPositionSaved(false)
     void loadPhotos(order.id)
   }
 
@@ -244,6 +246,7 @@ export function VisaOrdersPage() {
     })
     if (res.success && res.data?.order) {
       applyOrder(res.data.order)
+      setPositionSaved(true)
       toast.success("已保存预约位置")
       return
     }
@@ -425,9 +428,15 @@ export function VisaOrdersPage() {
       toast.error(res.message || "解析失败")
       return
     }
-    const dates = res.data?.dates ?? []
-    setCandidates(dates)
-    if (!dates.length) toast.error("预约信里没认出日期时间")
+    const parsed = res.data?.dates ?? []
+    const current = positionDraft.trim()
+    const merged = current && !parsed.includes(current) ? [current, ...parsed] : parsed
+    setCandidates(merged)
+    if (merged.length === 1) {
+      setPositionDraft(merged[0])
+      setPositionSaved(false)
+    }
+    if (!merged.length) toast.error("预约信里没认出日期时间")
   }
 
   function toggleStamp(stamp: string) {
@@ -441,6 +450,7 @@ export function VisaOrdersPage() {
       }
       return current.trim() ? `${current.trim()} · ${stamp}` : stamp
     })
+    setPositionSaved(false)
   }
   const filtered = orders
     .filter((order) => {
@@ -920,12 +930,20 @@ export function VisaOrdersPage() {
                     <div className="flex flex-wrap gap-2">
                       <Input
                         value={positionDraft}
-                        onChange={(event) => setPositionDraft(event.target.value)}
+                        onChange={(event) => {
+                          setPositionDraft(event.target.value)
+                          setPositionSaved(false)
+                        }}
                         placeholder="例如：北京签证中心 3 号窗口 · 2027-01-05 上午"
                         className="min-w-64 flex-1"
                       />
-                      <Button size="sm" variant="outline" onClick={savePosition}>
-                        保存
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={positionSaved || !positionDraft.trim()}
+                        onClick={savePosition}
+                      >
+                        {positionSaved ? "已保存" : "保存"}
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => void parseDates()}>
                         从预约信识别
