@@ -984,13 +984,24 @@ export class VisaService {
     static async letterDates(id: string) {
         const order = await this.getById(id);
         const dates = new Set<string>();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
 
         for (const file of order.files ?? []) {
             if (!file.name.toLowerCase().endsWith(".pdf")) continue;
             try {
                 const buffer = fs.readFileSync(this.resolveUpload(file.id));
                 const text = await extractPdfText(buffer);
-                for (const stamp of findDateTimes(text)) dates.add(stamp);
+                for (const stamp of findDateTimes(text)) {
+                    // 过滤：分钟必须是 0 或 5 的倍数，日期必须 >= 今天
+                    const match = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(stamp);
+                    if (!match) continue;
+                    const [, year, month, day, hour, minute] = match.map(Number);
+                    if (minute % 5 !== 0) continue;
+                    const date = new Date(year, month - 1, day);
+                    if (date < today) continue;
+                    dates.add(stamp);
+                }
             } catch {
                 // 读不出来就跳过这一份
             }
