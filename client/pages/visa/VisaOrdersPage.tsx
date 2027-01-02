@@ -1035,7 +1035,7 @@ export function VisaOrdersPage() {
           <DialogHeader>
             <DialogTitle>取消这个订单？</DialogTitle>
             <DialogDescription>
-              取消后客户看到「已取消」，不能再改单。要撤销就点订单里的「退回待处理」。
+              取消后可进行归档处理。
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap justify-end gap-2">
