@@ -626,16 +626,16 @@ export function VisaOrdersPage() {
                       {order.total}
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1">
-                        <Badge variant="secondary">
-                          {STATUS_LABELS[order.status] ?? order.status}
-                        </Badge>
-                        {order.revision_note && (
-                          <Badge variant="outline" className="text-xs">
-                            已修改
-                          </Badge>
-                        )}
-                      </div>
+                      <Badge
+                        variant="secondary"
+                        className={
+                          order.status === "done" && order.revision_note
+                            ? "border-transparent bg-yellow-100 text-yellow-900"
+                            : undefined
+                        }
+                      >
+                        {STATUS_LABELS[order.status] ?? order.status}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground text-right text-xs">查看</TableCell>
                   </TableRow>
